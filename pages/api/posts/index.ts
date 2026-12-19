@@ -55,7 +55,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(401).json({ error: "Unauthorized" });
       }
       
-      const { title, slug, content, preview, tags, published } = req.body;
+      const { title, slug, content, preview, tags, published, postDate } = req.body;
       
       // Validate required fields
       if (!title || !slug || !content) {
@@ -72,6 +72,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         return res.status(409).json({ error: "Slug already exists" });
       }
       
+      // Use the chosen date (YYYY-MM-DD) as createdAt, falling back to now
+      const chosenDate = postDate ? new Date(postDate) : new Date();
+      const createdAt = isNaN(chosenDate.getTime()) ? new Date() : chosenDate;
+
       // Create the post
       const postData = {
         title,
@@ -80,7 +84,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         preview: preview || "",
         tags: tags || [],
         published: published || false,
-        createdAt: new Date(),
+        createdAt,
         updatedAt: new Date(),
         author: {
           id: session.user.id,

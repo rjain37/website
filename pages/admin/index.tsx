@@ -6,8 +6,6 @@ import NavBar from "@/components/NavBar";
 import Head from "next/head";
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { collection, getDocs, query, orderBy } from "firebase/firestore";
-import { db } from "@/lib/firebase/firebaseConfig";
 
 interface BlogPost {
   id: string;
@@ -26,18 +24,10 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchPosts = async () => {
       try {
-        const postsRef = collection(db, "posts");
-        const q = query(postsRef, orderBy("createdAt", "desc"));
-        const querySnapshot = await getDocs(q);
-        
-        const fetchedPosts: BlogPost[] = [];
-        querySnapshot.forEach((doc) => {
-          fetchedPosts.push({
-            id: doc.id,
-            ...doc.data(),
-          } as BlogPost);
-        });
-        
+        const res = await fetch("/api/posts");
+        if (!res.ok) throw new Error(`Failed to fetch posts (${res.status})`);
+        const fetchedPosts: BlogPost[] = await res.json();
+
         setPosts(fetchedPosts);
       } catch (error) {
         console.error("Error fetching posts:", error);

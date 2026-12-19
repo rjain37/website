@@ -5,7 +5,7 @@ const app = express();
 
 const CLIENT_ID = '5b320b387d9248f2ab5cf3ab32a4f8bb';
 const CLIENT_SECRET = '5c6f4b47fbec4162b636601c15dc92a8';
-const REDIRECT_URI = 'http://localhost:3333/callback';
+const REDIRECT_URI = 'http://127.0.0.1:3333/callback';
 const SCOPE = 'user-read-currently-playing user-read-playback-state';
 
 app.get('/login', (req, res) => {
@@ -44,5 +44,5 @@ app.get('/callback', async (req, res) => {
   }
 });
 
-console.log('Please visit http://localhost:3333/login to authorize your Spotify account');
+console.log('Please visit http://127.0.0.1:3333/login to authorize your Spotify account');
 app.listen(3333);

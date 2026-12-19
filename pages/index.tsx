@@ -10,6 +10,36 @@ import HomepagePostLayout from "@/layouts/HomepagePostLayout";
 import NowPlaying from "@/components/NowPlaying";
 import Image from "next/image";
 
+const linkClass =
+  "font-medium text-contrast-700 underline decoration-dark-300 underline-offset-4 hover:text-contrast-500 dark:text-contrast-500 dark:decoration-dark-600 dark:hover:text-contrast-400";
+
+const experience = [
+  {
+    when: "Summer 2026",
+    role: "Quantitative Research Intern",
+    company: "DRW",
+    href: "https://drw.com",
+  },
+  {
+    when: "Summer 2025",
+    role: "Quantitative Trader Intern",
+    company: "Chicago Trading Company",
+    href: "https://www.chicagotrading.com",
+  },
+  {
+    when: "Summer 2024",
+    role: "Software Engineer Intern",
+    company: "qBraid",
+    href: "https://www.qbraid.com",
+  },
+];
+
+const friends = [
+  { name: "Krish Matta", href: "https://krishmatta.net/" },
+  { name: "Jaden Chung", href: "https://www.jadenchung.dev/" },
+  { name: "Lloyd Ko", href: "https://ldswko.github.io/" },
+];
+
 export default function Home({ posts }: { posts: PostMeta[] }) {
   return (
     <div>
@@ -50,30 +80,60 @@ export default function Home({ posts }: { posts: PostMeta[] }) {
               }}
             />
             <p>
-              Hey! I'm Rohan. I graduated from the <a href="https://cmu.edu" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="-blank">Carnegie Mellon</a> School of Computer Science. I'm about to be a Quantitative Research Intern at <a href="https://drw.com" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="-blank">DRW</a>.{" "}
+              Hey! I'm Rohan. I graduated from the <a href="https://cmu.edu" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="-blank">Carnegie Mellon</a> School of Computer Science. I currently work on deep learning research. {" "}
             </p>
             <p>
               Talk to me about music! Check out some of my playlists {" "}
               <a href="sptfy.in/rohanjain" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="-blank">here</a>.
             </p>
-            <p>
-              Check out&nbsp;
-              <Link href="/projects/" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400">my projects</Link>&nbsp;to see what I'm working on!
-            </p>
-            <p>
-              Check out my GitHub (
-              <a
-                href="https://github.com/rjain37"
-                target="_blank"
-                rel="noreferrer"
-                className={
-                  "rounded bg-contrast-100 px-0.5 py-0.5 font-medium text-contrast-600 hover:text-contrast-500 dark:bg-contrast-900 dark:text-contrast-200 dark:hover:bg-contrast-800 dark:hover:text-contrast-100"
-                }
-              >
-                @rjain37
-              </a>
-              ) to see my projects!
-            </p>
+            
+          </section>
+          <section className="clear-both mb-8 text-dark-900 dark:text-gray-50">
+            <h2 className="mb-4 text-lg font-semibold text-dark-500 dark:text-dark-400">
+              experience
+            </h2>
+            <ul className="space-y-3">
+              {experience.map((job) => (
+                <li
+                  key={job.when}
+                  className="grid grid-cols-1 gap-x-6 sm:grid-cols-[8.5rem_1fr]"
+                >
+                  <span className="text-dark-500 dark:text-dark-400">
+                    {job.when}
+                  </span>
+                  <span>
+                    {job.role},{" "}
+                    <a
+                      href={job.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={linkClass}
+                    >
+                      {job.company}
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="mb-8 text-dark-900 dark:text-gray-50">
+            <h2 className="mb-4 text-lg font-semibold text-dark-500 dark:text-dark-400">
+              sites of friends
+            </h2>
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {friends.map((friend) => (
+                <li key={friend.href}>
+                  <a
+                    href={friend.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={linkClass}
+                  >
+                    {friend.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </section>
           <hr></hr>
           <br></br>
@@ -98,7 +158,8 @@ export default function Home({ posts }: { posts: PostMeta[] }) {
 }
 
 export const getStaticProps: GetStaticProps = async () => {
-  const posts = await getSortedPostsMeta();
+  // Only the 8 most recent posts show on the homepage (sorted newest first)
+  const posts = (await getSortedPostsMeta()).slice(0, 8);
   return {
     props: {
       posts,

@@ -1,7 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/router";
-import { doc, setDoc, serverTimestamp, getDoc, collection } from "firebase/firestore";
-import { db } from "@/lib/firebase/firebaseConfig";
 import { useSession } from "next-auth/react";
 
 interface PostEditorProps {
@@ -41,14 +39,24 @@ const PostEditor: React.FC<PostEditorProps> = ({ postId, isEditing = false }) =>
     const fetchPost = async () => {
       if (isEditing && postId) {
         try {
-          const postRef = doc(db, "posts", postId);
-          const postSnap = await getDoc(postRef);
-          
-          if (postSnap.exists()) {
-            const postData = postSnap.data() as PostData;
-            setFormData(postData);
-          } else {
+          const res = await fetch(`/api/posts/${postId}`);
+          if (res.status === 404) {
             setError("Post not found");
+          } else if (!res.ok) {
+            throw new Error(`Failed to load post (${res.status})`);
+          } else {
+            const p = await res.json();
+            setFormData({
+              title: p.title || "",
+              slug: p.slug || "",
+              content: p.content || "",
+              preview: p.preview || "",
+              tags: p.tags || [],
+              published: !!p.published,
+              postDate: p.createdAt
+                ? new Date(p.createdAt).toISOString().split("T")[0]
+                : formData.postDate,
+            });
           }
         } catch (err) {
           console.error("Error fetching post:", err);
@@ -136,41 +144,25 @@ const PostEditor: React.FC<PostEditorProps> = ({ postId, isEditing = false }) =>
         return;
       }
       
-      // Create or update the post
-      const postRef = isEditing && postId 
-        ? doc(db, "posts", postId) 
-        : doc(db, "posts", postId || doc(collection(db, "posts")).id);
-      
-      // Parse the selected date or default to current date
-      const selectedDate = formData.postDate
-        ? new Date(formData.postDate)
-        : new Date();
-      
-      // Ensure the date is valid
-      const validDate = !isNaN(selectedDate.getTime()) ? selectedDate : new Date();
-      
-      const postData: any = {
-        ...formData,
-        updatedAt: serverTimestamp(),
-        author: {
-          id: session.user.id,
-          name: session.user.name,
-          email: session.user.email,
-        },
-      };
-      
-      // Add createdAt only for new posts
-      if (!isEditing) {
-        // Use the selected date for createdAt instead of current time
-        postData.createdAt = validDate;
+      // Save through the API (server-side, protected by the NextAuth session)
+      const { postDate, ...fields } = formData;
+      const res = await fetch(
+        isEditing && postId ? `/api/posts/${postId}` : "/api/posts",
+        {
+          method: isEditing && postId ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(isEditing ? fields : { ...fields, postDate }),
+        }
+      );
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Save failed (${res.status})`);
       }
-      
-      await setDoc(postRef, postData, { merge: isEditing });
-      
+
       router.push("/admin");
     } catch (err) {
       console.error("Error saving post:", err);
-      setError("Error saving post. Please try again.");
+      setError(err instanceof Error ? err.message : "Error saving post. Please try again.");
     } finally {
       setSaving(false);
     }
