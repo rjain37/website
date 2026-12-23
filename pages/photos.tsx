@@ -4,12 +4,15 @@ import useColorMode from "@/hooks/useColorMode";
 import colorModes from "@/utils/colorModes";
 import Image from "next/image";
 import PhotoModal from "@/components/PhotoModal";
-import fs from 'fs';
-import path from 'path';
-import exifr from 'exifr';
+import { firestore } from '@/lib/firebase/firebaseAdmin';
+
+interface Photo {
+  id: string;
+  url: string;
+}
 
 interface PhotoProps {
-  photos: string[];
+  photos: Photo[];
 }
 
 const Photos = ({ photos }: PhotoProps) => {
@@ -26,14 +29,15 @@ const Photos = ({ photos }: PhotoProps) => {
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {photos.map((photo, index) => (
             <div
-              key={index}
+              key={photo.id}
               className="relative aspect-square overflow-hidden rounded-lg shadow-md hover:shadow-lg transition-shadow cursor-pointer"
-              onClick={() => setSelectedPhoto(`/photos/${photo}`)}
+              onClick={() => setSelectedPhoto(photo.url)}
             >
               <Image
-                src={`/photos/${photo}`}
+                src={photo.url}
                 alt={`Photo ${index + 1}`}
                 fill
+                sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
                 className="object-cover"
               />
             </div>
@@ -59,39 +63,23 @@ const DATE_OVERRIDES: Record<string, string> = {
   'punta.jpg': '2024-04-15T12:00:00',
 };
 
+// Photos live in Vercel Blob; Firestore holds each photo's URL and the date it
+// was taken. Re-checked every minute, so new uploads appear without a redeploy.
 export async function getStaticProps() {
-  const photosDirectory = path.join(process.cwd(), 'public/photos');
-  const photoFiles = fs
-    .readdirSync(photosDirectory)
-    .filter((file) => /\.(jpe?g|png|webp|gif|avif|heic)$/i.test(file));
-
-  // Sort by the date the photo was taken (EXIF), newest first.
-  // Photos with no EXIF date fall back to the file's modified time.
-  const dated = await Promise.all(
-    photoFiles.map(async (file) => {
-      const fullPath = path.join(photosDirectory, file);
-      let taken: number | null = null;
-      if (DATE_OVERRIDES[file]) {
-        return { file, time: new Date(DATE_OVERRIDES[file]).getTime() };
-      }
-      try {
-        const exif = await exifr.parse(fullPath, ['DateTimeOriginal', 'CreateDate']);
-        const date = exif?.DateTimeOriginal || exif?.CreateDate;
-        if (date instanceof Date && !isNaN(date.getTime())) taken = date.getTime();
-      } catch {
-        // unreadable metadata: use fallback below
-      }
-      return { file, time: taken ?? fs.statSync(fullPath).mtimeMs };
-    })
-  );
-
-  dated.sort((a, b) => b.time - a.time || a.file.localeCompare(b.file));
-
-  return {
-    props: {
-      photos: dated.map((d) => d.file),
-    },
-  };
+  try {
+    const snapshot = await firestore
+      .collection('photos')
+      .orderBy('takenAt', 'desc')
+      .get();
+    const photos: Photo[] = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      url: doc.data().url as string,
+    }));
+    return { props: { photos }, revalidate: 60 };
+  } catch (error) {
+    console.error('Error fetching photos:', error);
+    return { props: { photos: [] }, revalidate: 10 };
+  }
 }
 
 export default Photos;

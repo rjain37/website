@@ -98,6 +98,11 @@ module.exports = withRemoteRefresh(
           protocol: 'https',
           hostname: 'lh3.googleusercontent.com',
         },
+        {
+          // Vercel Blob (uploaded photos)
+          protocol: 'https',
+          hostname: '*.public.blob.vercel-storage.com',
+        },
       ],
       // Reduce image cache size
       minimumCacheTTL: 60,

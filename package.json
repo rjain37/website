@@ -17,6 +17,7 @@
   "dependencies": {
     "@headlessui/react": "^1.7.19",
     "@next-auth/firebase-adapter": "^2.0.1",
+    "@vercel/blob": "^3.0.1",
     "axios": "^1.6.7",
     "exifr": "^7.1.3",
     "express": "^4.18.3",

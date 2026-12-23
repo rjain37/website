@@ -68,10 +68,15 @@ export default function AdminDashboard() {
             </div>
           </div>
           
-          <div className="mb-8">
+          <div className="mb-8 flex flex-wrap gap-3">
             <Link href="/admin/posts/new">
               <div className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
                 Create New Post
+              </div>
+            </Link>
+            <Link href="/admin/photos">
+              <div className="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-dark-800 dark:text-gray-200 dark:hover:bg-dark-700">
+                Manage Photos
               </div>
             </Link>
           </div>
