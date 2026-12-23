@@ -1,5 +1,5 @@
 import { GetStaticProps, GetStaticPaths } from "next";
-import { getUniqueTags } from "@/lib/getTags";
+import { getUniqueTags, getCanonicalTag } from "@/lib/getTags";
 import { getPostsMetaWithTag } from "@/lib/getPosts";
 import { PostMeta } from "@/lib/types";
 import PageLayout from "@/layouts/PageLayout";
@@ -25,7 +25,7 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
   if (!params) {
     throw new Error("params is undefined");
   }
-  const tag = params.tag as string;
+  const tag = await getCanonicalTag(params.tag as string);
   const posts = await getPostsMetaWithTag(tag);
   return {
     props: {

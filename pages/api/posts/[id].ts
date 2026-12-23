@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { firestore } from "@/lib/firebase/firebaseAdmin";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "../auth/[...nextauth]";
+import { normalizeTagsForSave } from "@/lib/normalizeTags";
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   const { id } = req.query;
@@ -74,7 +75,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         slug,
         content,
         preview: preview || "",
-        tags: tags || [],
+        tags: await normalizeTagsForSave(tags),
         published: published || false,
         updatedAt: new Date(),
       };

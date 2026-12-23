@@ -111,7 +111,11 @@ const PostEditor: React.FC<PostEditorProps> = ({ postId, isEditing = false }) =>
 
   // Add tag
   const addTag = () => {
-    if (tagInput.trim() && !formData.tags.includes(tagInput.trim())) {
+    const newTag = tagInput.trim();
+    if (
+      newTag &&
+      !formData.tags.some((t) => t.toLowerCase() === newTag.toLowerCase())
+    ) {
       setFormData({
         ...formData,
         tags: [...formData.tags, tagInput.trim()],

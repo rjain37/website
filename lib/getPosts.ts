@@ -1,4 +1,5 @@
 import { Post, PostMeta } from "./types";
+import { tagKey } from "./tagUtils";
 import { firestore } from "@/lib/firebase/firebaseAdmin";
 
 const LOCAL_MODE = process.env.USE_LOCAL_POSTS === "true";
@@ -77,42 +78,15 @@ export const getSortedPostsMeta = async () => {
 };
 
 export const getPostsMetaWithTag = async (tag: string) => {
-  // Use local file system if specified in env (backwards compatibility)
-  if (LOCAL_MODE) {
-    const posts = await getSortedPostsMeta();
-    return posts.filter((post) => post.data.tags?.includes(tag));
-  }
-  
-  // Use Firebase with direct query
-  try {
-    const snapshot = await firestore
-      .collection("posts")
-      .where("tags", "array-contains", tag)
-      .where("published", "==", true)
-      .orderBy("createdAt", "desc")
-      .get();
-    
-    const posts: PostMeta[] = [];
-    snapshot.forEach((doc) => {
-      const postData = doc.data();
-      const createdDate = postData.createdAt?.toDate?.() || new Date();
-      posts.push({
-        data: {
-          title: postData.title,
-          date: createdDate.toISOString(), // Convert to ISO string for serialization
-          preview: postData.preview || "",
-          tags: postData.tags || [],
-          published: postData.published,
-        },
-        slug: postData.slug,
-      });
-    });
-    
-    return posts;
-  } catch (error) {
-    console.error("Error fetching posts with tag from Firebase:", error);
-    return [];
-  }
+  // Match case-insensitively ("thoughts" and "Thoughts" are the same tag) and
+  // never list unpublished posts.
+  const posts = await getSortedPostsMeta();
+  const key = tagKey(tag);
+  return posts.filter(
+    (post) =>
+      post.data.published !== false &&
+      post.data.tags?.some((t: string) => tagKey(t) === key)
+  );
 };
 
 // Get a single post by slug
