@@ -6,8 +6,8 @@ import remarkGfm from "remark-gfm";
 import remarkDirective from "remark-directive";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { rehypeMeta } from "@/utils/rehype";
-import { remarkFootnotes } from "@/utils/remark";
+import rehypeMeta from "@/utils/rehype/meta";
+import remarkFootnotes from "@/utils/remark/footnotes";
 import { authOptions } from "./auth/[...nextauth]";
 
 // Compiles draft MDX with the same plugins the published post page uses
