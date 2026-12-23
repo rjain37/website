@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/router";
 import { useSession } from "next-auth/react";
+import MdxPreview from "./MdxPreview";
 
 interface PostEditorProps {
   postId?: string;
@@ -33,6 +34,7 @@ const PostEditor: React.FC<PostEditorProps> = ({ postId, isEditing = false }) =>
   });
   const [error, setError] = useState("");
   const [tagInput, setTagInput] = useState("");
+  const [showPreview, setShowPreview] = useState(true);
 
   // Fetch post data if editing
   useEffect(() => {
@@ -265,22 +267,42 @@ const PostEditor: React.FC<PostEditorProps> = ({ postId, isEditing = false }) =>
           />
         </div>
 
-        <div>
-          <label 
-            htmlFor="content" 
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+        <div className={showPreview ? "lg:-mx-24" : ""}>
+          <div className="flex items-center justify-between">
+            <label
+              htmlFor="content"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300"
+            >
+              Content (MDX) *
+            </label>
+            <button
+              type="button"
+              onClick={() => setShowPreview((v) => !v)}
+              className="text-sm text-primary-700 hover:underline dark:text-primary-400"
+            >
+              {showPreview ? "Hide preview" : "Show preview"}
+            </button>
+          </div>
+          <div
+            className={
+              showPreview ? "mt-1 grid grid-cols-1 gap-4 lg:grid-cols-2" : "mt-1"
+            }
           >
-            Content (MDX) *
-          </label>
-          <textarea
-            name="content"
-            id="content"
-            rows={15}
-            value={formData.content}
-            onChange={handleChange}
-            required
-            className="mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-600 dark:bg-dark-800 dark:text-white font-mono"
-          />
+            <textarea
+              name="content"
+              id="content"
+              rows={showPreview ? 28 : 15}
+              value={formData.content}
+              onChange={handleChange}
+              required
+              className="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 shadow-sm focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-600 dark:bg-dark-800 dark:text-white font-mono"
+            />
+            {showPreview && (
+              <div className="min-w-0">
+                <MdxPreview title={formData.title} content={formData.content} />
+              </div>
+            )}
+          </div>
         </div>
 
         <div>
