@@ -14,8 +14,7 @@ import SideBar from "@/components/SideBar";
 import { getSortedPosts, getPostBySlug } from "@/lib/getPosts";
 import { PostMeta, Heading } from "@/lib/types";
 import { codeBase } from "@/utils/siteInfo";
-import rehypeImageSize from "@/utils/rehype/imageSize";
-import { rehypeMeta } from "@/utils/rehype";
+import rehypeMeta from "@/utils/rehype/meta";
 import { remarkFootnotes } from "@/utils/remark";
 import { remarkMdxImages } from "remark-mdx-images";
 import remarkGfm from "remark-gfm";
@@ -190,6 +189,12 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
     });
   }
 
+  // imageSize pulls in ffprobe-static, which is excluded from serverless
+  // bundles, so only load it for local .mdx posts (never in production runtime).
+  const rehypeImageSize = !isFromFirebase
+    ? (await import("@/utils/rehype/imageSize")).default
+    : null;
+
   const { code: mdxSource } = await bundleMDX({
     source: processedContent,
     cwd,
@@ -209,12 +214,15 @@ export const getStaticProps: GetStaticProps = async ({ params }) => {
       ] as any[];
       
       // Only add image size processing for local files
-      if (!isFromFirebase) {
+      if (rehypeImageSize) {
         options.rehypePlugins.push([rehypeImageSize, { dir: cwd }]);
       }
       return options;
     },
     esbuildOptions(options) {
+      // Firebase posts have no local assets to emit, and the deployed
+      // filesystem is read-only, so don't write into public/ for them.
+      if (isFromFirebase) return options;
       options.outdir = path.join(
         process.cwd(),
         "public",
