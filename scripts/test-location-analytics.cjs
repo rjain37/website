@@ -62,12 +62,34 @@ async function main() {
 
   let writes = [], published = true, postExists = true, session = null;
   let queryLimit, start;
+  const events = [];
   const firestore = {
+    batch: () => ({
+      set(ref, data, options) {
+        if (ref.event) events.unshift({ id: String(events.length), data: () => data, ref });
+        else writes.push({ id: ref.id, data, options });
+      },
+      delete(ref) { events.splice(events.findIndex(e => e.ref === ref), 1); },
+      async commit() {},
+    }),
     collection(name) {
       if (name === "posts") return {
         where: () => ({ limit: () => ({ get: async () => ({
           empty: !postExists, docs: [{ data: () => ({ published }) }],
         }) }) }),
+      };
+      if (name === lib.VISIT_COLLECTION) return {
+        doc: () => ({ event: true }),
+        where(field, op, time) {
+          assert.equal(field, "at");
+          assert.ok(Math.abs(Date.now() - time - 30 * 86400000) < 1000);
+          assert.ok([">=", "<"].includes(op));
+          const selected = events.filter(e => op === "<" ? e.data().at < time : e.data().at >= time);
+          return {
+            orderBy(key, dir) { assert.equal(key, "at"); assert.equal(dir, "desc"); return this; },
+            limit(n) { return { get: async () => ({ docs: selected.slice(0,n), size: selected.length, empty: !selected.length }) }; },
+          };
+        },
       };
       assert.equal(name, lib.LOCATION_COLLECTION);
       const query = {
@@ -130,6 +152,27 @@ async function main() {
   assert.equal(queryLimit, 5001);
   assert.match(start, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal((await read({ ...readReq, query: { range: "999" } }, response())).statusCode, 400);
+
+  assert.equal(events.length, 2);
+  assert.deepEqual(Object.keys(events[0].data()).sort(), ["at", "city", "country", "region", "slug"]);
+  events.push({ id: "old", data: () => ({ at: 1 }), ref: {} });
+  const recent = { method: "GET", query: { view: "recent" } };
+  const log = await read(recent, response());
+  assert.equal(log.body.length, 2);
+  assert.equal(log.body[0].city, "New York");
+  recent.query.latest = log.body[0].id;
+  assert.equal((await read(recent, response())).statusCode, 204);
+  session = null;
+  assert.equal((await read(recent, response())).statusCode, 401);
+  const expire = loadTs("pages/api/analytics/expire-visits.ts", mocks).default;
+  process.env.CRON_SECRET = "test";
+  const cron = { method: "GET", headers: {} };
+  assert.equal((await expire(cron, response())).statusCode, 401);
+  cron.headers.authorization = "Bearer test";
+  assert.equal((await expire(cron, response())).statusCode, 204);
+  assert.equal(events.length, 2);
+  assert.ok(events.every(e => e.id !== "old"));
+  assert.equal(writes.length, 2);
 
   for (const filename of ["world", "us-states"]) {
     const shapes = JSON.parse(fs.readFileSync(path.join(__dirname, "../public/maps", filename + ".json"), "utf8"));

@@ -1,4 +1,5 @@
-import { Dialog } from "@headlessui/react";
+import RecentVisits from "./RecentVisits";
+import { Dialog, Tab } from "@headlessui/react";
 import { useEffect, useMemo, useState } from "react";
 import { FiArrowLeft, FiGlobe, FiX } from "react-icons/fi";
 import type { LocationResponse, LocationViewRow, LocationRange } from "@/lib/locationAnalytics";
@@ -233,6 +234,19 @@ export default function LocationMapModal({ open, onClose, posts }: {
                 <FiX size={22} />
               </button>
             </div>
+            <Tab.Group>
+              <Tab.List className="mt-4 flex gap-5 border-b border-gray-200 dark:border-gray-600">
+                {["Map", "Recent visits"].map(label => (
+                  <Tab key={label} className={({ selected }) =>
+                    "border-b-2 py-2 text-sm font-medium " + (selected
+                      ? "border-primary-500 text-primary-600 dark:text-primary-400"
+                      : "border-transparent text-gray-500 dark:text-gray-300")}>
+                    {label}
+                  </Tab>
+                ))}
+              </Tab.List>
+              <Tab.Panels>
+                <Tab.Panel>
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
               <label className="text-xs font-medium text-gray-500 dark:text-gray-300">
                 Post
@@ -308,6 +322,10 @@ export default function LocationMapModal({ open, onClose, posts }: {
               Location tracking begins with the new deployment, not retroactively. Counts may differ from Vercel Analytics.
               No IP addresses or individual visitor histories are saved. Locations are approximate.
             </p>
+                </Tab.Panel>
+                <Tab.Panel><RecentVisits posts={posts} countryName={countryName} selectClass={selectClass} /></Tab.Panel>
+              </Tab.Panels>
+            </Tab.Group>
           </Dialog.Panel>
         </div>
       </div>

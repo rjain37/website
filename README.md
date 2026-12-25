@@ -24,12 +24,24 @@ rounded to a quarter degree. The counter respects GPC/DNT and skips known bots
 and previews. These are approximate page views, not distinct visitors, and may
 differ from Vercel's totals. Missing geolocation appears as unknown.
 
-**Verify Firestore security rules before deploying:** the `postLocationViews`
-collection must deny all reads and writes from client SDKs. The server-side
+The private **Recent visits** tab shows the latest 100 events within 30 days.
+Each accepted view adds one document in `recentPostVisits` with its timestamp,
+post slug, country, region and city. No visitor identifier links events.
+The tab filters these records locally and checks for changes every 15 seconds
+while visible. The API excludes expired events immediately. A daily Vercel cron
+during the 04:00 UTC hour removes them on its next successful run, leaving
+daily aggregates intact. Set a random production `CRON_SECRET` before deploying
+and monitor cron failures, which can delay physical deletion.
+
+**Verify Firestore security rules before deploying:** both `postLocationViews`
+and `recentPostVisits` must deny all reads and writes from client SDKs. The server-side
 Firebase Admin SDK bypasses these rules, so it can still collect and serve
 authenticated aggregate views. In a locked-down ruleset, an explicit rule is:
 
 ```
+match /recentPostVisits/{document=**} {
+  allow read, write: if false;
+}
 match /postLocationViews/{document=**} {
   allow read, write: if false;
 }

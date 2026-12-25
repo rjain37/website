@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { createHash } from "crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { firestore } from "@/lib/firebase/firebaseAdmin";
-import { LOCATION_COLLECTION, parseLocationHeaders, validLocationSlug } from "@/lib/locationAnalytics";
+import { VISIT_COLLECTION, LOCATION_COLLECTION, parseLocationHeaders, validLocationSlug } from "@/lib/locationAnalytics";
 
 export const config = { api: { bodyParser: { sizeLimit: "1kb" } } };
 
@@ -38,8 +38,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const id = createHash("sha256").update(JSON.stringify([day, slug, country, region, city])).digest("hex");
 
     // One atomic counter per day, post and location. No visitor identifiers,
-    // raw IP, individual timestamps, or request headers are persisted.
-    await firestore.collection(LOCATION_COLLECTION).doc(id).set({
+    // raw IP, or request headers are persisted.
+    const batch = firestore.batch();
+    batch.set(firestore.collection(VISIT_COLLECTION).doc(), {
+      at: Date.now(), slug, country, region, city,
+    });
+    batch.set(firestore.collection(LOCATION_COLLECTION).doc(id), {
       day, slug, country, region, city,
       views: FieldValue.increment(1),
       ...(coordinates ? {
@@ -48,6 +52,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         longitudeSum: FieldValue.increment(coordinates.longitude),
       } : {}),
     }, { merge: true });
+    await batch.commit();
     return res.status(204).end();
   } catch {
     console.error("Could not record geographic post view");

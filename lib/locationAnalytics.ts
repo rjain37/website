@@ -109,3 +109,14 @@ export function aggregateLocationBuckets(buckets: LocationBucket[]): LocationRes
     })).sort((a, b) => b.views - a.views),
   };
 }
+
+export const VISIT_COLLECTION = "recentPostVisits";
+export const VISIT_RETENTION = 30 * 86400000;
+export interface RecentVisit {
+  id: string;
+  at: number;
+  slug: string;
+  country: string;
+  region: string;
+  city: string;
+}
