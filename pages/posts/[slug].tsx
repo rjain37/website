@@ -49,6 +49,21 @@ export default function PostPage({
     [source, frontMatter]
   );
   const hoverRef = useRef<HTMLDivElement | null>(null);
+  const trackedSlug = useRef<string | null>(null);
+  React.useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || trackedSlug.current === slug) return;
+    trackedSlug.current = slug;
+    void fetch("/api/analytics/location-view/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug }),
+      credentials: "omit",
+      keepalive: true,
+    }).catch(() => {
+      // Analytics must never interfere with reading the article.
+    });
+  }, [slug]);
+
   return (
     <HoverRefContext.Provider value={hoverRef}>
       <Head>

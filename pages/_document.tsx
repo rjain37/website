@@ -50,7 +50,14 @@ const blockingSetInitialColorMode = `(${setInitialColorMode.toString()}
 function getAnalyticsScriptSrc() {
   try {
     const config = JSON.parse(process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG || "{}");
-    if (typeof config.analytics?.scriptSrc === "string") return config.analytics.scriptSrc;
+    const scriptSrc = config.analytics?.scriptSrc;
+    if (typeof scriptSrc === "string" && scriptSrc.trim()) {
+      // Vercel may supply a path without a leading slash. Resolve it from
+      // the site root, not the current post's nested URL.
+      return scriptSrc.startsWith("/") || /^https?:\/\//i.test(scriptSrc)
+        ? scriptSrc
+        : `/${scriptSrc}`;
+    }
   } catch {
     // Older Vercel deployments use the original analytics endpoint.
   }

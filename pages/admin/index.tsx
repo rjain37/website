@@ -6,6 +6,8 @@ import NavBar from "@/components/NavBar";
 import Head from "next/head";
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import { FiGlobe } from "react-icons/fi";
+import LocationMapModal from "@/components/admin/LocationMapModal";
 
 interface BlogPost {
   id: string;
@@ -23,6 +25,7 @@ export default function AdminDashboard() {
   const [viewCounts, setViewCounts] = useState<Record<string, number | null>>({});
   const [loadingViews, setLoadingViews] = useState(false);
   const [viewsMessage, setViewsMessage] = useState("");
+  const [locationMapOpen, setLocationMapOpen] = useState(false);
 
   useEffect(() => {
     const fetchPosts = async () => {
@@ -98,7 +101,12 @@ export default function AdminDashboard() {
                 Manage Photos
               </div>
             </Link>
+            <button type="button" onClick={() => setLocationMapOpen(true)}
+              className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-dark-800 dark:text-gray-200 dark:hover:bg-dark-700">
+              <FiGlobe aria-hidden="true" /> View map
+            </button>
           </div>
+          <LocationMapModal open={locationMapOpen} onClose={() => setLocationMapOpen(false)} posts={posts.filter((post) => post.published !== false)} />
 
           <div className="mt-4 overflow-hidden rounded-lg bg-white shadow dark:bg-dark-800">
             <div className="px-4 py-5 sm:p-6">
