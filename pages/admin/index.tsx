@@ -20,6 +20,9 @@ export default function AdminDashboard() {
   const { data: session } = useSession();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [viewCounts, setViewCounts] = useState<Record<string, number | null>>({});
+  const [loadingViews, setLoadingViews] = useState(false);
+  const [viewsMessage, setViewsMessage] = useState("");
 
   useEffect(() => {
     const fetchPosts = async () => {
@@ -29,6 +32,22 @@ export default function AdminDashboard() {
         const fetchedPosts: BlogPost[] = await res.json();
 
         setPosts(fetchedPosts);
+        if (fetchedPosts.length) {
+          setLoadingViews(true);
+          fetch("/api/admin/post-views/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ slugs: fetchedPosts.map((post) => post.slug) }),
+          })
+            .then(async (response) => {
+              const result = await response.json();
+              if (!response.ok) throw new Error(result.error || "View counts are unavailable.");
+              setViewCounts(result.counts);
+              setViewsMessage(result.warning || "");
+            })
+            .catch((error: Error) => setViewsMessage(error.message || "View counts are unavailable."))
+            .finally(() => setLoadingViews(false));
+        }
       } catch (error) {
         console.error("Error fetching posts:", error);
       } finally {
@@ -86,6 +105,11 @@ export default function AdminDashboard() {
               <h2 className="mb-4 text-xl font-semibold text-gray-900 dark:text-white">
                 Your Blog Posts
               </h2>
+              {viewsMessage && (
+                <p className="mb-3 text-sm text-gray-500 dark:text-gray-400" role="status">
+                  {viewsMessage}
+                </p>
+              )}
               
               {loading ? (
                 <p className="text-gray-600 dark:text-gray-300">Loading posts...</p>
@@ -124,6 +148,13 @@ export default function AdminDashboard() {
                         </th>
                         <th
                           scope="col"
+                          className="px-6 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
+                          title="Recorded production page views since Vercel Analytics was enabled"
+                        >
+                          Views
+                        </th>
+                        <th
+                          scope="col"
                           className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300"
                         >
                           Actions
@@ -158,6 +189,9 @@ export default function AdminDashboard() {
                             {post.createdAt?.toDate
                               ? new Date(post.createdAt.toDate()).toLocaleDateString()
                               : new Date(post.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="whitespace-nowrap px-6 py-4 text-right text-sm tabular-nums text-gray-700 dark:text-gray-300">
+                            {loadingViews ? "…" : typeof viewCounts[post.slug] === "number" ? viewCounts[post.slug]?.toLocaleString() : "—"}
                           </td>
                           <td className="whitespace-nowrap px-6 py-4 text-sm font-medium">
                             <Link href={`/admin/posts/edit/${post.id}`}>

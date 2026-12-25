@@ -45,6 +45,32 @@ const blockingSetInitialColorMode = `(${setInitialColorMode.toString()}
 )()
 `;
 
+// Use Vercel's hosted analytics script so no additional dependency is needed.
+// Prefer the per-project script URL supplied at build time when available.
+function getAnalyticsScriptSrc() {
+  try {
+    const config = JSON.parse(process.env.VERCEL_OBSERVABILITY_CLIENT_CONFIG || "{}");
+    if (typeof config.analytics?.scriptSrc === "string") return config.analytics.scriptSrc;
+  } catch {
+    // Older Vercel deployments use the original analytics endpoint.
+  }
+  return "/_vercel/insights/script.js";
+}
+
+const initializePostAnalytics = `
+  window.va = window.va || function () {
+    (window.vaq = window.vaq || []).push(arguments);
+  };
+  window.va('beforeSend', function (event) {
+    var url = new URL(event.url, window.location.origin);
+    // Track individual public posts only, not the admin or authentication pages.
+    if (event.type !== 'pageview' || !/^\\/posts\\/[^/]+\\/?$/.test(url.pathname)) return null;
+    url.search = '';
+    url.hash = '';
+    return Object.assign({}, event, { url: url.toString() });
+  });
+`;
+
 export default class MyDocument extends Document {
   render() {
     return (
@@ -76,6 +102,12 @@ export default class MyDocument extends Document {
           />
           <Main />
           <NextScript />
+          {process.env.NODE_ENV === "production" && (
+            <>
+              <script dangerouslySetInnerHTML={{ __html: initializePostAnalytics }} />
+              <script defer src={getAnalyticsScriptSrc()} />
+            </>
+          )}
         </body>
       </Html>
     );

@@ -84,7 +84,7 @@ export default function Home({ posts }: { posts: PostMeta[] }) {
             </p>
             <p>
               Talk to me about music! Check out some of my playlists {" "}
-              <a href="sptfy.in/rohanjain" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="-blank">here</a>.
+              <a href="https://sptfy.in/rohanjain" className="font-medium text-contrast-700 hover:text-contrast-500 dark:text-contrast-500 dark:hover:text-contrast-400" target="_blank" rel="noopener noreferrer">here</a>.
             </p>
             
           </section>
