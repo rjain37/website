@@ -38,6 +38,7 @@ const friends = [
   { name: "Krish Matta", href: "https://krishmatta.net/" },
   { name: "Jaden Chung", href: "https://www.jadenchung.dev/" },
   { name: "Lloyd Ko", href: "https://ldswko.github.io/" },
+  { name: "Philip Yi", href: "https://www.philipyi.com/" },
 ];
 
 export default function Home({ posts }: { posts: PostMeta[] }) {
